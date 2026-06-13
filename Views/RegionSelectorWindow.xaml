@@ -1,0 +1,39 @@
+<Window x:Class="ScreenOCR.Views.RegionSelectorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Выбор области"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#01000000"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Cursor="Cross"
+        WindowStartupLocation="Manual">
+
+    <Grid>
+        <!-- Dark overlay covering entire virtual screen -->
+        <Canvas x:Name="RootCanvas" Background="#40000000">
+            <!-- Selection rectangle -->
+            <Rectangle x:Name="SelectionRect"
+                       Stroke="#e94560" StrokeThickness="2"
+                       Fill="#20e94560"
+                       Visibility="Collapsed"/>
+
+            <!-- Size label -->
+            <Border x:Name="SizeLabel" Background="#e94560" CornerRadius="4"
+                    Padding="6,3" Visibility="Collapsed">
+                <TextBlock x:Name="SizeText" Foreground="White" FontSize="12" FontFamily="Consolas"/>
+            </Border>
+
+            <!-- Hint text -->
+            <Border x:Name="HintBorder" Background="#cc16213e" CornerRadius="8" Padding="16,10">
+                <StackPanel>
+                    <TextBlock Text="Выделите область экрана для скриншота"
+                               Foreground="White" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Esc — отмена" Foreground="#aaa" FontSize="11"
+                               HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </Canvas>
+    </Grid>
+</Window>
