@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Projects\\test\\ScreenOCR\\ScreenOCR.csproj": {}
+    "C:\\Projects\\ScreenOCR\\ScreenOCR.csproj": {}
   },
   "projects": {
-    "C:\\Projects\\test\\ScreenOCR\\ScreenOCR.csproj": {
+    "C:\\Projects\\ScreenOCR\\ScreenOCR.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Projects\\test\\ScreenOCR\\ScreenOCR.csproj",
+        "projectUniqueName": "C:\\Projects\\ScreenOCR\\ScreenOCR.csproj",
         "projectName": "ScreenOCR",
-        "projectPath": "C:\\Projects\\test\\ScreenOCR\\ScreenOCR.csproj",
+        "projectPath": "C:\\Projects\\ScreenOCR\\ScreenOCR.csproj",
         "packagesPath": "C:\\Users\\User\\.nuget\\packages\\",
-        "outputPath": "C:\\Projects\\test\\ScreenOCR\\obj\\",
+        "outputPath": "C:\\Projects\\ScreenOCR\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files\\DevExpress 24.1\\Components\\Offline Packages",

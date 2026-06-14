@@ -14,6 +14,7 @@ namespace ScreenOCR.ViewModels
     {
         private readonly OcrService _ocr = new();
         private Bitmap? _lastScreenshot;
+        private Rectangle? _fixedRegion;
 
         public OcrLanguage[] Languages => OcrLanguage.Available;
 
@@ -37,7 +38,12 @@ namespace ScreenOCR.ViewModels
         public string RecognizedText
         {
             get => _recognizedText;
-            set { _recognizedText = value; OnPropertyChanged(); }
+            set
+            {
+                _recognizedText = value;
+                OnPropertyChanged();
+                CopyTextCommand?.RaiseCanExecuteChanged();
+            }
         }
 
         private string _statusText = "Готово. Нажмите «Сделать скриншот» или Ctrl+Shift+S";
@@ -61,8 +67,18 @@ namespace ScreenOCR.ViewModels
             set { _autoCopyToClipboard = value; OnPropertyChanged(); }
         }
 
+        public bool HasFixedRegion => _fixedRegion.HasValue;
+
+        public string FixedRegionText => _fixedRegion is { } region
+            ? $"Фиксированная область: {region.Width} × {region.Height}"
+            : "Фиксированная область не выбрана";
+
         public RelayCommand CaptureCommand { get; }
+        public RelayCommand SelectFixedRegionCommand { get; }
+        public RelayCommand CaptureFixedRegionCommand { get; }
+        public RelayCommand ClearFixedRegionCommand { get; }
         public RelayCommand CopyTextCommand { get; }
+        public RelayCommand ExitCommand { get; }
 
         private readonly Window _ownerWindow;
 
@@ -70,7 +86,11 @@ namespace ScreenOCR.ViewModels
         {
             _ownerWindow = ownerWindow;
             CaptureCommand = new RelayCommand(CaptureAndRecognize);
+            SelectFixedRegionCommand = new RelayCommand(SelectFixedRegion);
+            CaptureFixedRegionCommand = new RelayCommand(CaptureFixedRegion);
+            ClearFixedRegionCommand = new RelayCommand(ClearFixedRegion, () => HasFixedRegion);
             CopyTextCommand = new RelayCommand(CopyText, () => !string.IsNullOrWhiteSpace(RecognizedText));
+            ExitCommand = new RelayCommand(_ownerWindow.Close);
         }
 
         /// <summary>
@@ -81,14 +101,7 @@ namespace ScreenOCR.ViewModels
         {
             try
             {
-                // Hide main window temporarily so it doesn't appear in the screenshot
-                _ownerWindow.Hide();
-                System.Threading.Thread.Sleep(150); // give the OS time to redraw
-
-                var region = RegionSelectorWindow.PromptForRegion();
-
-                _ownerWindow.Show();
-                _ownerWindow.Activate();
+                var region = PromptForRegionWithHiddenWindow();
 
                 if (region == null)
                 {
@@ -96,42 +109,128 @@ namespace ScreenOCR.ViewModels
                     return;
                 }
 
-                StatusText = "Захват экрана...";
-
-                _lastScreenshot?.Dispose();
-                _lastScreenshot = ScreenCaptureService.CaptureRegion(region.Value);
-
-                PreviewImage = ScreenCaptureService.ToBitmapSource(_lastScreenshot);
-
-                StatusText = $"Распознавание текста ({SelectedLanguage.DisplayName})...";
-
-                var (text, confidence) = _ocr.RecognizeWithConfidence(_lastScreenshot, SelectedLanguage.Code);
-
-                RecognizedText = text;
-                ConfidenceText = confidence > 0 ? $"уверенность: {confidence:0}%" : "";
-
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    StatusText = "Текст не найден в выбранной области.";
-                }
-                else
-                {
-                    StatusText = $"Готово · {text.Length} символов · {SelectedLanguage.DisplayName}";
-
-                    if (AutoCopyToClipboard)
-                    {
-                        Clipboard.SetText(text);
-                        StatusText += " · скопировано в буфер";
-                    }
-                }
+                CaptureAndRecognizeRegion(region.Value);
             }
             catch (Exception ex)
             {
-                _ownerWindow.Show();
-                StatusText = $"Ошибка: {ex.Message}";
-                MessageBox.Show(ex.Message, "Ошибка OCR",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                ShowOcrError(ex);
             }
+        }
+
+        private void SelectFixedRegion()
+        {
+            try
+            {
+                var region = PromptForRegionWithHiddenWindow();
+
+                if (region == null)
+                {
+                    StatusText = "Выбор фиксированной области отменён.";
+                    return;
+                }
+
+                _fixedRegion = region.Value;
+                OnPropertyChanged(nameof(HasFixedRegion));
+                OnPropertyChanged(nameof(FixedRegionText));
+                CaptureFixedRegionCommand.RaiseCanExecuteChanged();
+                ClearFixedRegionCommand.RaiseCanExecuteChanged();
+
+                StatusText = $"Фиксированная область выбрана: {_fixedRegion.Value.Width} × {_fixedRegion.Value.Height}.";
+            }
+            catch (Exception ex)
+            {
+                ShowOcrError(ex);
+            }
+        }
+
+        private void CaptureFixedRegion()
+        {
+            if (_fixedRegion == null)
+            {
+                SelectFixedRegion();
+
+                if (_fixedRegion == null)
+                {
+                    return;
+                }
+            }
+
+            try
+            {
+                CaptureAndRecognizeRegion(_fixedRegion.Value);
+            }
+            catch (Exception ex)
+            {
+                ShowOcrError(ex);
+            }
+        }
+
+        private void ClearFixedRegion()
+        {
+            _fixedRegion = null;
+            OnPropertyChanged(nameof(HasFixedRegion));
+            OnPropertyChanged(nameof(FixedRegionText));
+            CaptureFixedRegionCommand.RaiseCanExecuteChanged();
+            ClearFixedRegionCommand.RaiseCanExecuteChanged();
+            StatusText = "Фиксированная область сброшена.";
+        }
+
+        private Rectangle? PromptForRegionWithHiddenWindow()
+        {
+            // Hide main window temporarily so it doesn't appear in the screenshot.
+            _ownerWindow.Hide();
+            System.Threading.Thread.Sleep(150); // give the OS time to redraw
+
+            try
+            {
+                return RegionSelectorWindow.PromptForRegion();
+            }
+            finally
+            {
+                _ownerWindow.Show();
+                _ownerWindow.Activate();
+            }
+        }
+
+        private void CaptureAndRecognizeRegion(Rectangle region)
+        {
+            StatusText = "Захват экрана...";
+
+            _lastScreenshot?.Dispose();
+            _lastScreenshot = ScreenCaptureService.CaptureRegion(region);
+
+            PreviewImage = ScreenCaptureService.ToBitmapSource(_lastScreenshot);
+
+            StatusText = $"Распознавание текста ({SelectedLanguage.DisplayName})...";
+
+            var (text, confidence) = _ocr.RecognizeWithConfidence(_lastScreenshot, SelectedLanguage.Code);
+
+            RecognizedText = text;
+            ConfidenceText = confidence > 0 ? $"уверенность: {confidence:0}%" : "";
+            CopyTextCommand.RaiseCanExecuteChanged();
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                StatusText = "Текст не найден в выбранной области.";
+            }
+            else
+            {
+                StatusText = $"Готово · {text.Length} символов · {SelectedLanguage.DisplayName}";
+
+                if (AutoCopyToClipboard)
+                {
+                    Clipboard.SetText(text);
+                    StatusText += " · скопировано в буфер";
+                }
+            }
+        }
+
+        private void ShowOcrError(Exception ex)
+        {
+            _ownerWindow.Show();
+            StatusText = $"Ошибка: {ex.Message}";
+            MessageBox.Show(ex.Message, "Ошибка OCR",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private void CopyText()

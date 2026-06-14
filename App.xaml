@@ -10,6 +10,32 @@
             <SolidColorBrush x:Key="AccentBrush" Color="#e94560"/>
             <SolidColorBrush x:Key="TextBrush" Color="#eaeaea"/>
             <SolidColorBrush x:Key="MutedBrush" Color="#8888aa"/>
+            <SolidColorBrush x:Key="MenuHoverBrush" Color="#1a4a80"/>
+            <SolidColorBrush x:Key="DisabledTextBrush" Color="#6f7898"/>
+
+            <Style TargetType="Menu">
+                <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            </Style>
+
+            <Style TargetType="MenuItem">
+                <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                <Setter Property="Padding" Value="8,5"/>
+                <Style.Triggers>
+                    <Trigger Property="IsHighlighted" Value="True">
+                        <Setter Property="Background" Value="{StaticResource MenuHoverBrush}"/>
+                        <Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger Property="IsSubmenuOpen" Value="True">
+                        <Setter Property="Background" Value="{StaticResource MenuHoverBrush}"/>
+                        <Setter Property="Foreground" Value="White"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Foreground" Value="{StaticResource DisabledTextBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
 
             <Style TargetType="Button" x:Key="PrimaryButton">
                 <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
